@@ -1,0 +1,39 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Zip leantoo_frontend",
+			"type": "shell",
+			"command": "7za",
+			"args": [
+				"a",
+				"-tzip",
+				"leantoo_frontend.zip",
+				"leantoo_frontend"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Zip leantoo_icons",
+			"type": "shell",
+			"command": "7za",
+			"args": [
+				"a",
+				"-tzip",
+				"leantoo_icons.zip",
+				"leantoo_icons"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}
