@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+  <record id="view_html_sudoku" model="ir.ui.view">
+    <field name="name">sudoku.html</field>
+    <field name="type">qweb</field>
+    <field name="key">leantoo_labs.html_sudoku</field>
+    <field name="arch" type="xml">
+      <t t-name="leantoo_labs.html_sudoku">
+        <t t-call="website.layout">
+          <t t-set="no_header" t-value="True" />
+          <t t-set="no_footer" t-value="True" />
+
+          <t t-set="head">
+            <t t-call-assets="leantoo_labs.common_assets" t-js="false" />
+            <t t-call-assets="leantoo_labs.sudoku_assets" t-js="false" />
+          </t>
+          <t t-set="footer">
+            <t t-call-assets="leantoo_labs.common_assets" t-css="false" />
+            <t t-call-assets="leantoo_labs.sudoku_assets" t-css="false" />
+          </t>
+
+          <div id="wrap">
+            <div id="loader">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+              </div>
+            </div>
+
+            <button class="btn btn-light rounded-circle exit-immersive-btn" id="btn-exit-immersive"
+              title="Exit Full Screen">
+              <i class="bi bi-x-lg"></i>
+            </button>
+
+            <div class="app-container p-3">
+              <header class="app-header d-flex justify-content-between align-items-center mb-3">
+                <h1 class="h3 m-0 fw-bold text-dark">
+                  <i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>Sudoku </h1>
+                <div class="btn-group">
+                  <button id="btn-fullscreen" class="btn btn-outline-secondary"
+                    title="Toggle Full Screen">
+                    <i class="bi bi-arrows-fullscreen"></i>
+                  </button>
+                  <button id="btn-menu" class="btn btn-outline-dark" data-bs-toggle="dropdown"
+                    aria-expanded="false">
+                    <i class="bi bi-three-dots-vertical"></i>
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                      <button class="dropdown-item text-danger" id="btn-new-game">New Game</button>
+                    </li>
+                    <li>
+                      <hr class="dropdown-divider" />
+                    </li>
+                    <li>
+                      <small class="dropdown-item-text text-muted">Version 1.5.0</small>
+                    </li>
+                  </ul>
+                </div>
+              </header>
+
+              <div id="game-stage" class="flex-grow-1 d-flex flex-column justify-content-center">
+                <div class="sudoku-board-container mb-4">
+                  <div id="sudoku-grid" class="sudoku-grid"></div>
+                </div>
+                <div class="text-center text-muted mb-3" id="status-text-container">
+                  <small id="status-text">Tap empty square to fill. Tap number to clear.</small>
+                </div>
+              </div>
+            </div>
+
+            <div class="oe_structure" />
+
+            <div class="modal fade" id="numberPickerModal" tabindex="-1" aria-hidden="true"
+              data-bs-backdrop="static">
+              <div class="modal-dialog modal-dialog-centered modal-sm">
+                <div class="modal-content border-0 shadow">
+                  <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fs-6 text-muted text-uppercase ls-1">Select Number</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                      aria-label="Close"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="number-picker-grid">
+                      <button class="btn btn-outline-primary number-btn" data-value="1">1</button>
+                      <button class="btn btn-outline-primary number-btn" data-value="2">2</button>
+                      <button class="btn btn-outline-primary number-btn" data-value="3">3</button>
+                      <button class="btn btn-outline-primary number-btn" data-value="4">4</button>
+                      <button class="btn btn-outline-primary number-btn" data-value="5">5</button>
+                      <button class="btn btn-outline-primary number-btn" data-value="6">6</button>
+                      <button class="btn btn-outline-primary number-btn" data-value="7">7</button>
+                      <button class="btn btn-outline-primary number-btn" data-value="8">8</button>
+                      <button class="btn btn-outline-primary number-btn" data-value="9">9</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </t>
+      </t>
+    </field>
+  </record>
+
+  <record id="page_zen_sudoku" model="website.page">
+    <field name="name">Zen Sudoku</field>
+    <field name="url">/labs/sudoku</field>
+    <field name="view_id" ref="view_html_sudoku" />
+    <field name="is_published">True</field>
+  </record>
+</odoo>

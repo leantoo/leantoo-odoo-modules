@@ -34,6 +34,23 @@
 			"isBackground": false,
 			"problemMatcher": [],
 			"group": "build"
+		},
+		{
+			"label": "Zip leantoo_labs",
+			"type": "shell",
+			"command": "7za",
+			"args": [
+				"a",
+				"-tzip",
+				"leantoo_labs.zip",
+				"leantoo_labs"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
 		}
 	]
 }

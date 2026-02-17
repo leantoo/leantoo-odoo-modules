@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Zen Sudoku</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+
+    <style>
+        :root {
+            --sudoku-border-color: #343a40;
+            --sudoku-cell-bg: #ffffff;
+            --sudoku-cell-hover: #e9ecef;
+            --sudoku-highlight: #e2e6ea;
+            --sudoku-fixed-color: #000000;
+            --sudoku-user-color: #0d6efd;
+            --sudoku-grid-gap: 1px;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            overscroll-behavior-y: none; /* Prevent pull-to-refresh on mobile */
+            user-select: none; /* Prevent text selection */
+            -webkit-user-select: none;
+            transition: background-color 0.3s;
+        }
+
+        .app-container {
+            max-width: 600px;
+            margin: 0 auto;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+
+        /* Header transition */
+        .app-header {
+            transition: margin-top 0.3s ease, opacity 0.3s ease;
+        }
+
+        /* Game Board */
+        .sudoku-board-container {
+            position: relative;
+            width: 100%;
+            /* Modern Aspect Ratio: cleaner than padding hack */
+            aspect-ratio: 1; 
+            background: var(--sudoku-border-color);
+            border: 2px solid var(--sudoku-border-color);
+            border-radius: 4px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            margin: 0 auto; /* Ensure centering if width < 100% */
+        }
+
+        .sudoku-grid {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            background-color: var(--sudoku-border-color);
+            gap: var(--sudoku-grid-gap);
+        }
+
+        .sudoku-cell {
+            background-color: var(--sudoku-cell-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(1.2rem, 5vw, 2rem);
+            font-weight: 400;
+            cursor: pointer;
+            transition: background-color 0.1s;
+        }
+
+        .sudoku-cell:active {
+            background-color: var(--sudoku-highlight);
+        }
+
+        /* 3x3 Block Visuals */
+        .cell-right-border {
+            border-right: 2px solid var(--sudoku-border-color) !important;
+        }
+        .cell-bottom-border {
+            border-bottom: 2px solid var(--sudoku-border-color) !important;
+        }
+
+        /* Styling for fixed vs user numbers */
+        .cell-fixed {
+            font-weight: 700;
+            color: var(--sudoku-fixed-color);
+            background-color: #f1f3f5;
+            cursor: default;
+        }
+
+        .cell-user {
+            color: var(--sudoku-user-color);
+            font-weight: 500;
+        }
+
+        /* Number Picker Modal */
+        .number-picker-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            padding: 10px;
+        }
+        
+        .number-btn {
+            height: 60px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* =========================================
+           IMMERSI VE MODE (CSS Fallback)
+           ========================================= */
+        body.immersive-mode {
+            background-color: #212529;
+            overflow: hidden; /* Force no scrollbars */
+            margin: 0;
+        }
+        
+        body.immersive-mode .app-container {
+            max-width: 100% !important;
+            width: 100%;
+            height: 100vh;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+
+        body.immersive-mode .app-header {
+            display: none !important;
+        }
+
+        /* The Game Stage Wrapper */
+        /* In immersive mode, this expands to fill the screen and centers content */
+        body.immersive-mode #game-stage {
+            height: 100%;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding-bottom: 20px; /* Minimal bottom buffer */
+        }
+        
+        body.immersive-mode .sudoku-board-container {
+            border-color: #495057;
+            box-shadow: none;
+            margin: 0 !important; /* Override standard margins */
+            
+            /* CRITICAL SIZING LOGIC */
+            width: auto;
+            /* Constrain size to the viewport limits: smaller of 94vw or 80vh */
+            width: min(94vw, 80vh);
+            height: auto; 
+        }
+        
+        body.immersive-mode #status-text-container {
+            margin-top: 15px;
+            margin-bottom: 0 !important;
+        }
+        
+        body.immersive-mode #status-text {
+            color: #adb5bd !important;
+            font-size: 0.9rem;
+        }
+
+        /* Exit Immersive Button */
+        .exit-immersive-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1050;
+            display: none;
+            opacity: 0.5;
+            transition: opacity 0.2s;
+        }
+        .exit-immersive-btn:hover {
+            opacity: 1;
+        }
+        body.immersive-mode .exit-immersive-btn {
+            display: block;
+        }
+
+        /* Animations */
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .cell-animate {
+            animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Loader */
+        #loader {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: white;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.3s;
+        }
+    </style>
+</head>
+<body>
+
+<!--
+# Zen Sudoku Application
+Version: 1.5.0
+## Summary
+A lightweight, self-contained HTML Sudoku application. It generates valid puzzles using a backtracking algorithm,
+persists state to localStorage, and provides a mobile-optimized touch interface.
+
+## Updates in v1.5.0
+- **Navigation UX**: Added support for 'Escape' key and Browser 'Back' button to exit Immersive Mode.
+- **History API**: Implemented history state management (`pushState`/`popstate`) for seamless mobile navigation.
+
+## Key Functionality
+- **Procedural Generation**: Creates valid Sudoku boards on the fly.
+- **State Persistence**: Auto-saves on every move; restores on reload.
+- **Touch UX**: Custom number picker modal; tap-to-clear interaction.
+-->
+
+<!-- Loading Overlay -->
+<div id="loader">
+    <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+</div>
+
+<!-- Exit Immersive Button -->
+<button class="btn btn-light rounded-circle exit-immersive-btn" id="btn-exit-immersive" title="Exit Full Screen">
+    <i class="bi bi-x-lg"></i>
+</button>
+
+<div class="app-container p-3">
+    <!-- Header -->
+    <header class="app-header d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 m-0 fw-bold text-dark"><i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>Sudoku</h1>
+        <div class="btn-group">
+            <button id="btn-fullscreen" class="btn btn-outline-secondary" title="Toggle Full Screen">
+                <i class="bi bi-arrows-fullscreen"></i>
+            </button>
+            <button id="btn-menu" class="btn btn-outline-dark" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-three-dots-vertical"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><button class="dropdown-item text-danger" id="btn-new-game">New Game</button></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><small class="dropdown-item-text text-muted">Version 1.5.0</small></li>
+            </ul>
+        </div>
+    </header>
+
+    <!-- Game Stage (Wrapper for Board and Status) -->
+    <div id="game-stage" class="flex-grow-1 d-flex flex-column justify-content-center">
+        
+        <div class="sudoku-board-container mb-4">
+            <div id="sudoku-grid" class="sudoku-grid">
+                <!-- Cells generated by JS -->
+            </div>
+        </div>
+        
+        <div class="text-center text-muted mb-3" id="status-text-container">
+            <small id="status-text">Tap empty square to fill. Tap number to clear.</small>
+        </div>
+
+    </div>
+</div>
+
+<!-- Number Picker Modal -->
+<div class="modal fade" id="numberPickerModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fs-6 text-muted text-uppercase ls-1">Select Number</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="number-picker-grid">
+                    <button class="btn btn-outline-primary number-btn" data-value="1">1</button>
+                    <button class="btn btn-outline-primary number-btn" data-value="2">2</button>
+                    <button class="btn btn-outline-primary number-btn" data-value="3">3</button>
+                    <button class="btn btn-outline-primary number-btn" data-value="4">4</button>
+                    <button class="btn btn-outline-primary number-btn" data-value="5">5</button>
+                    <button class="btn btn-outline-primary number-btn" data-value="6">6</button>
+                    <button class="btn btn-outline-primary number-btn" data-value="7">7</button>
+                    <button class="btn btn-outline-primary number-btn" data-value="8">8</button>
+                    <button class="btn btn-outline-primary number-btn" data-value="9">9</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap Bundle with Popper -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+/**
+ * SUDOKU LOGIC CORE
+ * Handles generation and validation
+ */
+const SudokuCore = {
+    BLANK: 0,
+    SIZE: 9,
+    BOX_SIZE: 3,
+
+    // Generate a new puzzle
+    generate: function(difficulty = 'easy') {
+        console.log('[SudokuCore] Generating new board...');
+        const board = Array(81).fill(0);
+        
+        // 1. Fill diagonal 3x3 matrices (independent, so always valid to start)
+        this.fillDiagonal(board);
+
+        // 2. Solve the rest using backtracking
+        this.solve(board);
+
+        // 3. Create puzzle by removing digits
+        // Easy: remove ~30. Medium: ~40. Hard: ~50
+        const attempts = difficulty === 'easy' ? 30 : 50; 
+        const puzzle = [...board];
+        
+        // Removal logic
+        let removeCount = 40; 
+        
+        while (removeCount > 0) {
+            let idx = Math.floor(Math.random() * 81);
+            if (puzzle[idx] !== 0) {
+                puzzle[idx] = 0;
+                removeCount--;
+            }
+        }
+
+        return {
+            initial: [...puzzle], // Fixed cells
+            current: [...puzzle], // User's progress
+            solved: board         // Solution key
+        };
+    },
+
+    fillDiagonal: function(board) {
+        for (let i = 0; i < this.SIZE; i += this.BOX_SIZE) {
+            this.fillBox(board, i, i);
+        }
+    },
+
+    fillBox: function(board, row, col) {
+        let num;
+        for (let i = 0; i < this.BOX_SIZE; i++) {
+            for (let j = 0; j < this.BOX_SIZE; j++) {
+                do {
+                    num = Math.floor(Math.random() * this.SIZE) + 1;
+                } while (!this.isSafeInBox(board, row, col, num));
+                
+                const idx = (row + i) * 9 + (col + j);
+                board[idx] = num;
+            }
+        }
+    },
+
+    isSafeInBox: function(board, rowStart, colStart, num) {
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                if (board[(rowStart + i) * 9 + (colStart + j)] === num) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    },
+
+    isSafe: function(board, row, col, num) {
+        // Check Row
+        for (let x = 0; x < 9; x++) {
+            if (board[row * 9 + x] === num) return false;
+        }
+        // Check Col
+        for (let x = 0; x < 9; x++) {
+            if (board[x * 9 + col] === num) return false;
+        }
+        // Check Box
+        let startRow = row - row % 3;
+        let startCol = col - col % 3;
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                if (board[(startRow + i) * 9 + (startCol + j)] === num) return false;
+            }
+        }
+        return true;
+    },
+
+    solve: function(board) {
+        for (let i = 0; i < 81; i++) {
+            if (board[i] === 0) {
+                const row = Math.floor(i / 9);
+                const col = i % 9;
+                
+                for (let num = 1; num <= 9; num++) {
+                    if (this.isSafe(board, row, col, num)) {
+                        board[i] = num;
+                        if (this.solve(board)) return true;
+                        board[i] = 0; // Backtrack
+                    }
+                }
+                return false;
+            }
+        }
+        return true;
+    },
+    
+    checkWin: function(currentBoard) {
+        // Simple check: no zeros and all valid
+        if (currentBoard.includes(0)) return false;
+        
+        // Full validity check
+        for (let i = 0; i < 81; i++) {
+            const row = Math.floor(i / 9);
+            const col = i % 9;
+            const val = currentBoard[i];
+            
+            // Temporarily empty cell to check isSafe
+            currentBoard[i] = 0;
+            const valid = this.isSafe(currentBoard, row, col, val);
+            currentBoard[i] = val; // Restore
+            
+            if (!valid) return false;
+        }
+        return true;
+    }
+};
+
+/**
+ * APP STATE MANAGEMENT
+ */
+const AppState = {
+    KEY: 'sudoku_app_state_v1',
+    data: {
+        initialBoard: [],
+        currentBoard: [],
+        solvedBoard: []
+    },
+
+    load: function() {
+        try {
+            const stored = localStorage.getItem(this.KEY);
+            if (stored) {
+                console.log('[AppState] Loaded from storage');
+                this.data = JSON.parse(stored);
+                // Validate data integrity
+                if (!this.data.initialBoard || this.data.initialBoard.length !== 81) return false;
+                return true;
+            }
+        } catch (e) {
+            console.error('[AppState] Error loading state', e);
+        }
+        return false;
+    },
+
+    save: function() {
+        try {
+            localStorage.setItem(this.KEY, JSON.stringify(this.data));
+        } catch (e) {
+            console.error('[AppState] Error saving state', e);
+        }
+    },
+
+    reset: function() {
+        console.log('[AppState] Resetting game...');
+        const newGame = SudokuCore.generate();
+        this.data.initialBoard = newGame.initial;
+        this.data.currentBoard = newGame.current;
+        this.data.solvedBoard = newGame.solved;
+        this.save();
+    },
+
+    updateCell: function(index, value) {
+        this.data.currentBoard[index] = value;
+        this.save();
+    }
+};
+
+/**
+ * UI CONTROLLER
+ */
+const UI = {
+    gridElement: document.getElementById('sudoku-grid'),
+    pickerModal: null,
+    selectedIndex: -1,
+
+    init: function() {
+        this.pickerModal = new bootstrap.Modal(document.getElementById('numberPickerModal'));
+        
+        // Event Listeners
+        document.getElementById('btn-new-game').addEventListener('click', () => {
+            if(confirm('Start a new game? Current progress will be lost.')) {
+                AppState.reset();
+                this.render();
+            }
+        });
+
+        document.getElementById('btn-fullscreen').addEventListener('click', () => this.toggleFullScreen());
+        document.getElementById('btn-exit-immersive').addEventListener('click', () => this.exitImmersiveMode());
+
+        // Grid delegation
+        this.gridElement.addEventListener('click', (e) => this.handleGridClick(e));
+
+        // Number Picker delegation
+        document.querySelectorAll('.number-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const val = parseInt(e.target.dataset.value);
+                this.handleNumberSelect(val);
+            });
+        });
+
+        // Keydown for Escape key (Exit Immersive Mode)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.body.classList.contains('immersive-mode')) {
+                this.exitImmersiveMode();
+            }
+        });
+
+        // Popstate for Back Button support
+        window.addEventListener('popstate', () => {
+            // Pass false for goBack, because the user already pressed back
+            this.exitImmersiveMode(false);
+        });
+
+        // Initial Render
+        this.render();
+        
+        // Hide loader
+        setTimeout(() => {
+            const loader = document.getElementById('loader');
+            loader.style.opacity = '0';
+            setTimeout(() => loader.remove(), 300);
+        }, 500);
+    },
+
+    handleGridClick: function(e) {
+        const cell = e.target.closest('.sudoku-cell');
+        if (!cell) return;
+
+        const index = parseInt(cell.dataset.index);
+        const isFixed = AppState.data.initialBoard[index] !== 0;
+
+        if (isFixed) {
+            return; // Ignore clicks on starter numbers
+        }
+
+        const currentValue = AppState.data.currentBoard[index];
+
+        if (currentValue !== 0) {
+            // Click placed number to clear
+            AppState.updateCell(index, 0);
+            this.renderCell(index);
+        } else {
+            // Click blank to open picker
+            this.selectedIndex = index;
+            this.pickerModal.show();
+        }
+    },
+
+    handleNumberSelect: function(num) {
+        if (this.selectedIndex === -1) return;
+        
+        AppState.updateCell(this.selectedIndex, num);
+        this.renderCell(this.selectedIndex);
+        
+        this.pickerModal.hide();
+        this.selectedIndex = -1;
+
+        if (SudokuCore.checkWin(AppState.data.currentBoard)) {
+            setTimeout(() => {
+                alert('Congratulations! You solved the puzzle!');
+                AppState.reset(); // Auto reset on win
+                this.render();
+            }, 300);
+        }
+    },
+
+    render: function() {
+        this.gridElement.innerHTML = '';
+        
+        AppState.data.currentBoard.forEach((value, index) => {
+            const cell = document.createElement('div');
+            cell.className = 'sudoku-cell';
+            cell.dataset.index = index;
+            
+            // Add grid borders logic
+            if (index % 9 === 2 || index % 9 === 5) {
+                cell.classList.add('cell-right-border');
+            }
+            const row = Math.floor(index / 9);
+            if (row === 2 || row === 5) {
+                cell.classList.add('cell-bottom-border');
+            }
+
+            // Fixed vs User styling
+            const initialVal = AppState.data.initialBoard[index];
+            if (initialVal !== 0) {
+                cell.classList.add('cell-fixed');
+                cell.textContent = initialVal;
+            } else if (value !== 0) {
+                cell.classList.add('cell-user', 'cell-animate');
+                cell.textContent = value;
+            }
+
+            this.gridElement.appendChild(cell);
+        });
+    },
+
+    renderCell: function(index) {
+        const cell = this.gridElement.children[index];
+        const value = AppState.data.currentBoard[index];
+        
+        if (value === 0) {
+            cell.textContent = '';
+            cell.classList.remove('cell-user', 'cell-animate');
+        } else {
+            cell.textContent = value;
+            cell.classList.add('cell-user', 'cell-animate');
+        }
+    },
+
+    toggleFullScreen: function() {
+        // If we are already in our custom immersive mode, exit it
+        if (document.body.classList.contains('immersive-mode')) {
+            this.exitImmersiveMode();
+            return;
+        }
+
+        if (!document.fullscreenElement) {
+            // Try Native Fullscreen
+            document.documentElement.requestFullscreen()
+                .then(() => {
+                    console.log("[UI] Native fullscreen active");
+                })
+                .catch(err => {
+                    // FALLBACK: Use CSS Immersive Mode if Native API is denied
+                    console.warn(`[UI] Native fullscreen failed (${err.message}). Using CSS fallback.`);
+                    document.body.classList.add('immersive-mode');
+                    
+                    // Push state for Back Button support
+                    history.pushState({immersive: true}, '');
+                });
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        }
+    },
+
+    exitImmersiveMode: function(goBack = true) {
+        // Check if we were actually in immersive mode to determine if we should go back
+        const wasImmersive = document.body.classList.contains('immersive-mode');
+        
+        document.body.classList.remove('immersive-mode');
+        
+        if (document.fullscreenElement) {
+            document.exitFullscreen();
+        }
+
+        // Handle History navigation
+        // Only go back if we are exiting because of a UI action (button/escape),
+        // we were in the fallback mode, and the history state confirms it.
+        if (wasImmersive && goBack && history.state && history.state.immersive) {
+            history.back();
+        }
+    }
+};
+
+/**
+ * INITIALIZATION
+ */
+(function() {
+    const hasState = AppState.load();
+    if (!hasState) {
+        AppState.reset();
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+        UI.init();
+    });
+})();
+
+</script>
+</body>
+</html>

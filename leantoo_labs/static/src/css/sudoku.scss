@@ -1,0 +1,220 @@
+:root {
+    --sudoku-border-color: #343a40;
+    --sudoku-cell-bg: #ffffff;
+    --sudoku-cell-hover: #e9ecef;
+    --sudoku-highlight: #e2e6ea;
+    --sudoku-fixed-color: #000000;
+    --sudoku-user-color: #0d6efd;
+    --sudoku-grid-gap: 1px;
+}
+
+#wrap {
+    background-color: #f8f9fa;
+    overscroll-behavior-y: none;
+    /* Prevent pull-to-refresh on mobile */
+    user-select: none;
+    /* Prevent text selection */
+    -webkit-user-select: none;
+    transition: background-color 0.3s;
+}
+
+.app-container {
+    max-width: 600px;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.3s ease;
+}
+
+/* Header transition */
+.app-header {
+    transition: margin-top 0.3s ease, opacity 0.3s ease;
+}
+
+/* Game Board */
+.sudoku-board-container {
+    position: relative;
+    width: 100%;
+    /* Modern Aspect Ratio: cleaner than padding hack */
+    aspect-ratio: 1;
+    background: var(--sudoku-border-color);
+    border: 2px solid var(--sudoku-border-color);
+    border-radius: 4px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+    margin: 0 auto;
+    /* Ensure centering if width < 100% */
+}
+
+.sudoku-grid {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    grid-template-rows: repeat(9, 1fr);
+    background-color: var(--sudoku-border-color);
+    gap: var(--sudoku-grid-gap);
+}
+
+.sudoku-cell {
+    background-color: var(--sudoku-cell-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(1.2rem, 5vw, 2rem);
+    font-weight: 400;
+    cursor: pointer;
+    transition: background-color 0.1s;
+}
+
+.sudoku-cell:active {
+    background-color: var(--sudoku-highlight);
+}
+
+/* 3x3 Block Visuals */
+.cell-right-border {
+    border-right: 2px solid var(--sudoku-border-color) !important;
+}
+
+.cell-bottom-border {
+    border-bottom: 2px solid var(--sudoku-border-color) !important;
+}
+
+/* Styling for fixed vs user numbers */
+.cell-fixed {
+    font-weight: 700;
+    color: var(--sudoku-fixed-color);
+    background-color: #f1f3f5;
+    cursor: default;
+}
+
+.cell-user {
+    color: var(--sudoku-user-color);
+    font-weight: 500;
+}
+
+/* Number Picker Modal */
+.number-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 10px;
+}
+
+.number-btn {
+    height: 60px;
+    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* =========================================
+IMMERSIVE MODE (CSS Fallback)
+========================================= */
+#wrap.immersive-mode {
+    background-color: #212529;
+    overflow: hidden;
+    /* Force no scrollbars */
+    margin: 0;
+}
+
+#wrap.immersive-mode .app-container {
+    max-width: 100% !important;
+    width: 100%;
+    height: 100vh;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+#wrap.immersive-mode .app-header {
+    display: none !important;
+}
+
+/* The Game Stage Wrapper */
+/* In immersive mode, this expands to fill the screen and centers content */
+#wrap.immersive-mode #game-stage {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding-bottom: 20px;
+    /* Minimal bottom buffer */
+}
+
+#wrap.immersive-mode .sudoku-board-container {
+    border-color: #495057;
+    box-shadow: none;
+    margin: 0 !important;
+    /* Override standard margins */
+
+    /* CRITICAL SIZING LOGIC */
+    width: auto;
+    /* Constrain size to the viewport limits: smaller of 94vw or 80vh */
+    width: min(94vw, 80vh);
+    height: auto;
+}
+
+#wrap.immersive-mode #status-text-container {
+    margin-top: 15px;
+    margin-bottom: 0 !important;
+}
+
+#wrap.immersive-mode #status-text {
+    color: #adb5bd !important;
+    font-size: 0.9rem;
+}
+
+/* Exit Immersive Button */
+.exit-immersive-btn {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1050;
+    display: none;
+    opacity: 0.5;
+    transition: opacity 0.2s;
+}
+
+.exit-immersive-btn:hover {
+    opacity: 1;
+}
+
+#wrap.immersive-mode .exit-immersive-btn {
+    display: block;
+}
+
+/* Animations */
+@keyframes popIn {
+    0% {
+        transform: scale(0.8);
+        opacity: 0;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.cell-animate {
+    animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Loader */
+#loader {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: white;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.3s;
+}
