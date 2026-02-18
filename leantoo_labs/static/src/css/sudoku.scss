@@ -62,7 +62,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: clamp(1.2rem, 5vw, 2rem);
+    font-size: unquote("clamp(1.2rem, 5vw, 2rem)");
     font-weight: 400;
     cursor: pointer;
     transition: background-color 0.1s;
@@ -154,7 +154,7 @@ IMMERSIVE MODE (CSS Fallback)
     /* CRITICAL SIZING LOGIC */
     width: auto;
     /* Constrain size to the viewport limits: smaller of 94vw or 80vh */
-    width: min(94vw, 80vh);
+    width: unquote("min(94vw, 80vh)");
     height: auto;
 }
 

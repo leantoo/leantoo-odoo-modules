@@ -2,6 +2,22 @@
 	"version": "2.0.0",
 	"tasks": [
 		{
+			"label": "Remove ZIPs",
+			"type": "shell",
+			"command": "rm.exe",
+			"args": [
+				"-f",
+				"-v",
+				"*.zip"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
 			"label": "Zip leantoo_frontend",
 			"type": "shell",
 			"command": "7za",
@@ -9,7 +25,8 @@
 				"a",
 				"-tzip",
 				"leantoo_frontend.zip",
-				"leantoo_frontend"
+				"leantoo_frontend",
+				"-up1q0r2x1y1z1w2"
 			],
 			"options": {
 				"cwd": "${workspaceFolder}"
@@ -26,7 +43,8 @@
 				"a",
 				"-tzip",
 				"leantoo_icons.zip",
-				"leantoo_icons"
+				"leantoo_icons",
+				"-up1q0r2x1y1z1w2"
 			],
 			"options": {
 				"cwd": "${workspaceFolder}"
@@ -43,7 +61,8 @@
 				"a",
 				"-tzip",
 				"leantoo_labs.zip",
-				"leantoo_labs"
+				"leantoo_labs",
+				"-up1q0r2x1y1z1w2"
 			],
 			"options": {
 				"cwd": "${workspaceFolder}"
